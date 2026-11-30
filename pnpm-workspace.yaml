@@ -1,3 +1,9 @@
 packages:
   - "packages/*"
   - "segment"
+
+virtualStoreType: global
+
+allowBuilds:
+  # esbuild ships a native binary used by vite/vitest — its postinstall must run.
+  esbuild: true

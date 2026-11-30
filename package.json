@@ -4,7 +4,7 @@
   "private": true,
   "description": "Installable plugins and SDKs for the Convor live-chat widget.",
   "license": "MIT",
-  "packageManager": "pnpm@9.15.0",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "build": "pnpm --filter @convor/widget-sdk build && pnpm --filter @convor/widget-react build && pnpm --filter @convor/segment-bridge build",
     "gate": "pnpm build && pnpm lint && pnpm typecheck && pnpm test",
