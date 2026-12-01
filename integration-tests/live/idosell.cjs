@@ -1,7 +1,7 @@
 const { execFileSync } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const { mkdir, mkdtemp, rm } = require("node:fs/promises");
-const { join } = require("node:path");
+const { join, resolve } = require("node:path");
 const { buildIdosellAddonHtml } = require("../../idosell/build-addon.cjs");
 
 const API = "https://api.convor.io";
@@ -129,12 +129,23 @@ async function runChat(browser, store, site, viewport, kind, expect) {
   try {
     const page = await context.newPage();
     const conversation = waitForPost(page, "/api/conversations");
-    const response = await page.goto(store.href, {
-      waitUntil: "domcontentloaded",
-      timeout: 30_000,
+    let status;
+    page.on("response", (response) => {
+      if (
+        response.url() === store.href &&
+        response.request().isNavigationRequest()
+      ) {
+        status = response.status();
+      }
     });
+    const response = await page
+      .goto(store.href, { waitUntil: "domcontentloaded", timeout: 30_000 })
+      .catch(() => undefined);
     if (!response?.ok() || page.url() !== store.href) {
-      throw new CheckError(`IdoSell ${kind}: the demo root was not served.`);
+      const code = response?.status() ?? status;
+      throw new CheckError(
+        `IdoSell ${kind}: the demo root was not served${code ? ` (HTTP ${code})` : ""}.`,
+      );
     }
     step = "handle the demo cookie prompt";
     const cookieDialog = page.locator("#iai_cookie");
@@ -273,8 +284,9 @@ async function main(args) {
   process.env.PWDEBUG = "0";
   const { chromium, devices, expect } = require("@playwright/test");
   const site = await qaSite(store.hostname);
-  await mkdir(ARTIFACTS, { recursive: true });
-  const scratch = await mkdtemp(join(ARTIFACTS, "idosell-live-"));
+  const artifacts = resolve(process.env.IDOSELL_QA_ARTIFACTS_DIR || ARTIFACTS);
+  await mkdir(artifacts, { recursive: true });
+  const scratch = await mkdtemp(join(artifacts, "i-"));
   process.env.TMPDIR = scratch;
   const { BW_SESSION: _vaultSession, ...browserEnv } = process.env;
   let browser;
@@ -291,15 +303,18 @@ async function main(args) {
         "Could not start Chrome. Check the browser installation or IDOSELL_QA_CHROME.",
       );
     }
-    await runChat(
-      browser,
-      store,
-      site,
-      { viewport: { width: 1366, height: 900 } },
-      "desktop",
-      expect,
-    );
-    await runChat(browser, store, site, devices["Pixel 7"], "mobile", expect);
+    for (const [kind, viewport] of [
+      ["desktop", { viewport: { width: 1366, height: 900 } }],
+      ["mobile", devices["Pixel 7"]],
+    ]) {
+      try {
+        await runChat(browser, store, site, viewport, kind, expect);
+      } catch (error) {
+        if (!(error instanceof CheckError)) throw error;
+        console.error(error.message);
+        process.exitCode = 1;
+      }
+    }
   } finally {
     try {
       await browser?.close();

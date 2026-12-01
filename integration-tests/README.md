@@ -101,9 +101,13 @@ pnpm test:live:idosell --run
 Chrome runs headless by default. To open a visible Chrome window, use
 `pnpm test:live:idosell --run-headed` in a separate, explicitly authorized
 invocation. If needed, set `IDOSELL_QA_CHROME` to the Chrome executable.
+If Chrome cannot launch from a deeply nested checkout, set
+`IDOSELL_QA_ARTIFACTS_DIR` to a short, Git-ignored directory in your workspace.
+The runner removes its own browser profile when it exits.
 
 The runner checks the installed loader and site key, then sends one synthetic
 visitor message and operator reply per desktop and emulated mobile viewport.
+A rejected or unavailable desktop storefront does not skip the mobile check.
 It does not upload, publish, or change any store settings, and does not retry
 sends. It cannot verify an upload or prove that other storefronts are excluded.
 To test an upload, separately authorize and perform it in IdoSell using the
