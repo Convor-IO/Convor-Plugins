@@ -12,7 +12,7 @@ const DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const DEFAULT_FILE = "convor-idosell-addon.html";
 
 function parseHostname(value) {
-  const hostname = typeof value === "string" ? value.toLowerCase() : "";
+  const hostname = typeof value === "string" ? value.trim().toLowerCase() : "";
   const labels = hostname.split(".");
   if (
     hostname.length > 253 ||
@@ -42,27 +42,21 @@ function buildIdosellAddonHtml(widgetKey, { hostname, verification } = {}) {
     throw new Error("Copy the verification value from the Convor embed code.");
   }
 
-  if (hostname === undefined) {
-    const challenge =
-      verification === undefined
-        ? ""
-        : ` data-convor-verification="${verification}"`;
-    return `<script src="${WIDGET_CDN}" data-key="${widgetKey}"${challenge} async></script>\n`;
-  }
-
   const allowedHost = parseHostname(hostname);
   const challenge =
     verification === undefined
       ? ""
-      : `\n  script.setAttribute("data-convor-verification", "${verification}");`;
-  return `<script>
+      : `<script type="application/json" data-key="${widgetKey}" data-convor-verification="${verification}"></script>\n`;
+  return `${challenge}<script>
 (() => {
   if (location.hostname !== "${allowedHost}") return;
+  const src = "${WIDGET_CDN}";
+  if (window.Convor || Array.from(document.scripts).some((script) => script.src === src)) return;
   const script = document.createElement("script");
-  script.src = "${WIDGET_CDN}";
-  script.setAttribute("data-key", "${widgetKey}");${challenge}
-  script.setAttribute("async", "");
-  document.head.appendChild(script);
+  script.src = src;
+  script.dataset.key = "${widgetKey}";
+  script.async = true;
+  document.head.append(script);
 })();
 </script>\n`;
 }
@@ -96,7 +90,7 @@ function cli(args) {
       [
         "Build an HTML file for IdoSell's HTML/JS add-on editor.",
         "Usage: node idosell/build-addon.cjs --widget-key <public-key>",
-        "       [--hostname <exact-store-hostname>] [--verification <value>]",
+        "       --hostname <exact-store-hostname> [--verification <value>]",
         `       [--output ${DEFAULT_FILE}]`,
       ].join("\n"),
     );

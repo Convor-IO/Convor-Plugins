@@ -12,32 +12,25 @@ an IdoSell API key, and the add-on does not sync products or orders.
 1. In Convor, open **Sites** and select your store's site. Go to
    **Widget and domains → Open installation → Installation and security**.
    Copy the entire script under **Embed Code**.
-2. Paste it into the [IdoSell file generator](https://convor.io/en/integrations/idosell#idosell-upload-file).
-   Your browser creates `convor-idosell-addon.html`. The pasted code is not
-   sent to the Website server.
+2. Paste it into the [IdoSell file generator](https://convor.io/en/integrations/idosell#idosell-upload-file)
+   and enter the exact store hostname. Your browser creates
+   `convor-idosell-addon.html` without sending the code to Convor.
 
 If you prefer the command line, use Node.js 20 or later. No dependencies are
 needed. Use the actual `data-key` from your embed code. If the code contains
 `data-convor-verification`, also pass its value with `--verification`.
+The CLI file loads chat when the page opens. For IdoSell's advanced
+cookie banner, use the browser generator and choose the category you use for chat.
 
 ```bash
-node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY"
+node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY" \
+  --hostname "$STOREFRONT_HOSTNAME"
 ```
 
 The CLI checks the key format and won't overwrite an existing file. Never
 use an administrator password or a private API key in place of `data-key`.
 
 ## Limit the add-on to one storefront
-
-Use the standard file when the IdoSell campaign can reliably scope the add-on
-to the intended storefront. If IdoSell inherits the add-on on other
-storefronts, or you need the widget script never to load on another hostname,
-generate an HTML file with the exact-host guard:
-
-```bash
-node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY" \
-  --hostname "$STOREFRONT_HOSTNAME"
-```
 
 Pass the hostname alone, without `https://`, a path, or a wildcard. The
 guard checks the browser's hostname before requesting `widget.js`. It will not
@@ -49,7 +42,7 @@ storefront hostnames without wildcards. Check that each entry shows
 **Exact hostname**, then set **Domain policy** to **Only listed domains** and
 save. Convor's server checks this list independently. It can stop the widget
 from starting on a disallowed hostname, but it does not stop that page from
-requesting `widget.js`. The HTML guard handles that part when needed.
+requesting `widget.js`. The HTML guard stops that request.
 
 ## Upload the file
 
@@ -70,8 +63,8 @@ requesting `widget.js`. The HTML guard handles that part when needed.
 Open the published storefront in a private window. Send a visitor message,
 reply in **Conversations** in Convor, then check that the reply reaches the
 shop's chat window. Repeat on a phone and on the pages and languages your
-customers use. If you use the guard, verify that pages on your other
-storefronts do not request the Convor script from this add-on.
+customers use. Check that your other storefronts do not request the Convor
+script from this add-on.
 
 If the chat is missing, check the campaign and add-on scope, the exact
 hostname, consent and the browser console. The guarded file uses inline

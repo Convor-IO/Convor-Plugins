@@ -39,11 +39,8 @@ function workDir(t) {
   return directory;
 }
 
-// The direct file is also consumed by merchants using Website's browser
-// generator. The guarded variant executes its inline script using DOM doubles
-// that record appended loader scripts; no real browser or network is needed.
 function runGuardedFile(html, url) {
-  const script = /^<script>\s*([\s\S]+?)\s*<\/script>\s*$/.exec(html);
+  const script = /<script>\s*([\s\S]+?)\s*<\/script>\s*$/.exec(html);
   assert.ok(script, "Expected one executable inline script in the HTML file");
   assert.doesNotMatch(script[1], /<\/?script\b/i);
   const loads = [];
@@ -51,19 +48,20 @@ function runGuardedFile(html, url) {
     script[1],
     {
       location: new URL(url),
+      window: {},
       document: {
+        scripts: [],
         createElement(tag) {
           assert.equal(tag, "script");
-          return {
-            attributes: {},
-            setAttribute(name, value) {
-              this.attributes[name] = value;
-            },
-          };
+          return { dataset: {} };
         },
         head: {
-          appendChild(element) {
-            loads.push({ src: element.src, ...element.attributes });
+          append(element) {
+            loads.push({
+              src: element.src,
+              key: element.dataset.key,
+              async: element.async,
+            });
           },
         },
       },
@@ -73,18 +71,17 @@ function runGuardedFile(html, url) {
   return loads;
 }
 
-test("the CLI writes the Website-compatible HTML with the supplied public site key", (t) => {
+test("the CLI requires a hostname and no verification marker without a challenge", (t) => {
   const directory = workDir(t);
-  const cli = run(CLI, ["--widget-key", KEY], directory);
+  assert.notEqual(run(CLI, ["--widget-key", KEY], directory).status, 0);
+  assert.equal(existsSync(join(directory, FILENAME)), false);
+  const cli = run(CLI, ["--widget-key", KEY, "--hostname", HOST], directory);
   assert.equal(cli.status, 0, cli.stderr);
-  assert.equal(
-    readFileSync(join(directory, FILENAME), "utf8"),
-    `<script src="${CDN}" data-key="${KEY}" async></script>\n`,
-  );
-  assert.equal(
-    buildIdosellAddonHtml(KEY, { verification: VERIFICATION }),
-    `<script src="${CDN}" data-key="${KEY}" data-convor-verification="${VERIFICATION}" async></script>\n`,
-  );
+  const html = readFileSync(join(directory, FILENAME), "utf8");
+  assert.doesNotMatch(html, /data-convor-verification/);
+  assert.deepEqual(runGuardedFile(html, `https://${HOST}/`), [
+    { src: CDN, key: KEY, async: true },
+  ]);
 });
 
 test("the guarded upload requests the canonical async loader only on the exact hostname", (t) => {
@@ -105,13 +102,17 @@ test("the guarded upload requests the canonical async loader only on the exact h
   );
   assert.equal(cli.status, 0, cli.stderr);
   const html = readFileSync(join(directory, "protected.html"), "utf8");
+  assert.ok(
+    html.includes(
+      `<script type="application/json" data-key="${KEY}" data-convor-verification="${VERIFICATION}">`,
+    ),
+  );
   for (const url of [`https://${HOST}/`, `https://${HOST}/product?ref=store`]) {
     assert.deepEqual(runGuardedFile(html, url), [
       {
         src: CDN,
-        "data-key": KEY,
-        "data-convor-verification": VERIFICATION,
-        async: "",
+        key: KEY,
+        async: true,
       },
     ]);
   }
@@ -170,14 +171,17 @@ test("invalid inputs cannot produce HTML or inject extra markup", () => {
 
 test("the CLI reports invalid arguments and never replaces an existing artifact", (t) => {
   const directory = workDir(t);
-  const valid = ["--widget-key", KEY, "--output", FILENAME];
+  const valid = ["--widget-key", KEY, "--hostname", HOST, "--output", FILENAME];
   assert.equal(run(CLI, valid, directory).status, 0);
   const output = join(directory, FILENAME);
   const before = readFileSync(output, "utf8");
   const otherKey = `convor_wpk_${"f".repeat(64)}`;
   assert.notEqual(
-    run(CLI, ["--widget-key", otherKey, "--output", FILENAME], directory)
-      .status,
+    run(
+      CLI,
+      ["--widget-key", otherKey, "--hostname", HOST, "--output", FILENAME],
+      directory,
+    ).status,
     0,
   );
   assert.equal(readFileSync(output, "utf8"), before);

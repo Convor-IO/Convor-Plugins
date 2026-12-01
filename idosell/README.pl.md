@@ -13,33 +13,27 @@ produktów ani zamówień.
 1. W Convor otwórz **Witryny** i wybierz witrynę sklepu. Przejdź do
    **Widget i domeny → Otwórz instalację → Instalacja i bezpieczeństwo**.
    W sekcji **Kod do osadzenia** skopiuj cały skrypt.
-2. Wklej go do [generatora pliku dla IdoSell](https://convor.io/pl/integrations/idosell#idosell-upload-file).
-   Plik `convor-idosell-addon.html` powstanie w przeglądarce. Wklejony kod
-   nie trafi na serwer strony Convor.
+2. Wklej go do [generatora pliku dla IdoSell](https://convor.io/pl/integrations/idosell#idosell-upload-file)
+   i wpisz dokładną domenę sklepu. Przeglądarka utworzy
+   `convor-idosell-addon.html` bez wysyłania kodu do Convor.
 
 Plik możesz też przygotować w terminalu. Wystarczy Node.js 20 lub nowszy;
 nie musisz instalować żadnych pakietów. Podaj `data-key` ze swojego kodu
 do osadzenia. Jeśli kod zawiera `data-convor-verification`, przekaż również
 wartość tego atrybutu w opcji `--verification`.
+Plik z terminala wczytuje czat po otwarciu strony. Jeśli zbierasz zgodę
+na czat przez zaawansowany baner cookies IdoSell, wybierz kategorię
+przypisaną do czatu w generatorze w przeglądarce.
 
 ```bash
-node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY"
+node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY" \
+  --hostname "$STOREFRONT_HOSTNAME"
 ```
 
 Polecenie sprawdza format klucza i nie nadpisuje istniejących plików.
 Nie podawaj hasła administratora ani prywatnego klucza API zamiast `data-key`.
 
 ## Ogranicz dodatek do jednego adresu sklepu
-
-Użyj zwykłego pliku, jeśli kampania IdoSell pozwala przypisać dodatek tylko
-do wybranego sklepu. Jeśli inne sklepy dziedziczą ustawienia tego dodatku
-albo skrypt ma być pobierany tylko pod jedną nazwą hosta, przygotuj plik
-z warunkiem sprawdzającym tę nazwę:
-
-```bash
-node idosell/build-addon.cjs --widget-key "$PUBLIC_WIDGET_KEY" \
-  --hostname "$STOREFRONT_HOSTNAME"
-```
 
 Podaj samą nazwę hosta, bez `https://`, ścieżki ani znaku wieloznacznego.
 Przeglądarka pobierze `widget.js` tylko wtedy, gdy adres strony ma dokładnie
@@ -52,7 +46,7 @@ sklepu bez symboli wieloznacznych i sprawdź, czy każda pozycja jest oznaczona
 jako **Dokładna nazwa hosta**. W polu **Polityka domen** wybierz **Tylko
 wskazane domeny** i zapisz zmiany. Convor niezależnie sprawdza tę listę na
 serwerze. Może odmówić uruchomienia widgetu, ale nie zatrzyma pobierania
-`widget.js`. Jeśli potrzebujesz również tej blokady, użyj pliku z warunkiem.
+`widget.js`. To pobranie blokuje warunek w pliku HTML.
 
 ## Wgraj plik do IdoSell
 
@@ -72,8 +66,8 @@ serwerze. Może odmówić uruchomienia widgetu, ale nie zatrzyma pobierania
 Otwórz sklep w oknie prywatnym. Wyślij wiadomość jako klient, odpowiedz w
 **Rozmowach** w Convor, a potem sprawdź, czy odpowiedź pojawiła się w oknie
 czatu w sklepie. Powtórz próbę na telefonie oraz na stronach i w wersjach
-językowych, z których korzystają klienci. Jeśli używasz pliku z warunkiem,
-sprawdź, czy na stronach pozostałych sklepów ten dodatek nie pobiera skryptu.
+językowych, z których korzystają klienci. Sprawdź też, czy na stronach
+pozostałych sklepów ten dodatek nie pobiera skryptu.
 
 Jeśli czatu nie widać, sprawdź ustawienia kampanii i dodatku, dokładną nazwę
 hosta, zgody i komunikaty w konsoli przeglądarki. Plik z warunkiem zawiera
