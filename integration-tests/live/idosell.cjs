@@ -2,13 +2,14 @@ const { execFileSync } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const { mkdir, mkdtemp, rm } = require("node:fs/promises");
 const { join, resolve } = require("node:path");
-const { buildIdosellAddonHtml } = require("../../idosell/build-addon.cjs");
 
 const API = "https://api.convor.io";
 const DASHBOARD = "https://dashboard.convor.io";
 const QA_ORG = "convor-idosell-qa";
 const VAULT_ITEM = "Convor — IdoSell Demo QA — production";
 const UUID = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+const WIDGET_KEY = /^convor_wpk_[a-f0-9]{64}$/;
+const WIDGET_LOADER = "https://cdn.convor.io/widget.js";
 const ARTIFACTS = join(__dirname, "../../.artifacts");
 
 class CheckError extends Error {}
@@ -97,6 +98,7 @@ async function qaSite(hostname) {
     project.orgId !== org.id ||
     project.status !== "active" ||
     project.domainPolicy !== "allowlist" ||
+    !WIDGET_KEY.test(project.widgetPublicKey) ||
     domains.length !== 1 ||
     domains[0].hostname !== hostname ||
     domains[0].matchType !== "exact"
@@ -107,15 +109,20 @@ async function qaSite(hostname) {
   }
   return {
     headers,
-    artifact: buildIdosellAddonHtml(project.widgetPublicKey),
+    widgetPublicKey: project.widgetPublicKey,
   };
+}
+
+function matchingLoader(scripts, key) {
+  const loaders = scripts.filter(({ src }) => src === WIDGET_LOADER);
+  return loaders.length === 1 && loaders[0].async && loaders[0].key === key;
 }
 
 function waitForPost(page, path) {
   return page
     .waitForResponse(
       (response) =>
-        response.url() === `${API}${path}` &&
+        path.test(response.url()) &&
         response.request().method() === "POST" &&
         response.status() === 201,
       { timeout: 45_000 },
@@ -128,7 +135,6 @@ async function runChat(browser, store, site, viewport, kind, expect) {
   let step = "open the storefront root";
   try {
     const page = await context.newPage();
-    const conversation = waitForPost(page, "/api/conversations");
     let status;
     page.on("response", (response) => {
       if (
@@ -162,20 +168,18 @@ async function runChat(browser, store, site, viewport, kind, expect) {
       name: /^(Otwórz czat|Open chat)$/i,
     });
     await expect(launcher).toHaveCount(1, { timeout: 15_000 });
-    const matches = await page.evaluate((artifact) => {
-      const expected = new DOMParser()
-        .parseFromString(artifact, "text/html")
-        .querySelector("script");
-      const installed = [...document.scripts].filter(
-        (script) => script.src === expected.src,
-      );
-      return (
-        installed.length === 1 &&
-        installed[0].async &&
-        installed[0].getAttribute("data-key") ===
-          expected.getAttribute("data-key")
-      );
-    }, site.artifact);
+    const scripts = await page.evaluate(
+      (src) =>
+        [...document.scripts]
+          .filter((script) => script.src === src)
+          .map((script) => ({
+            src: script.src,
+            async: script.async,
+            key: script.dataset.key,
+          })),
+      WIDGET_LOADER,
+    );
+    const matches = matchingLoader(scripts, site.widgetPublicKey);
     if (!matches || page.url() !== store.href) {
       throw new CheckError(
         `IdoSell ${kind}: expected one async Convor loader with the QA site key on the demo root.`,
@@ -183,22 +187,12 @@ async function runChat(browser, store, site, viewport, kind, expect) {
     }
 
     step = "open a chat scoped to the QA site";
+    const conversation = waitForPost(
+      page,
+      /^https:\/\/api\.convor\.io\/api\/conversations$/,
+    );
     await launcher.click({ timeout: 10_000 });
-    const shell = await conversation;
-    if (!shell) throw new CheckError(`IdoSell ${kind}: no chat was created.`);
-    const { id, organizationId, projectId } = await shell.json();
-    if (
-      !UUID.test(id) ||
-      organizationId !== site.headers["X-Organization-Id"] ||
-      projectId !== site.headers["X-Project-Id"]
-    ) {
-      throw new CheckError(
-        `IdoSell ${kind}: the chat is not scoped to the QA site.`,
-      );
-    }
-
     step = "send and confirm the synthetic visitor message";
-    const path = `/api/conversations/${id}/messages`;
     const frame = page.frameLocator(".convor-frame-wrapper iframe");
     const start = frame
       .getByRole("button", {
@@ -221,10 +215,26 @@ async function runChat(browser, store, site, viewport, kind, expect) {
     if (page.url() !== store.href) {
       throw new CheckError(`IdoSell ${kind}: the browser left the demo root.`);
     }
-    const sent = waitForPost(page, path);
+    const sent = waitForPost(
+      page,
+      /^https:\/\/api\.convor\.io\/api\/conversations\/[a-f\d-]{36}\/messages$/i,
+    );
     if (viewport.hasTouch) await send.tap({ timeout: 5000 });
     else await editor.press("Enter", { timeout: 5000 });
-    if (!(await sent)) {
+    const [shell, visitorMessage] = await Promise.all([conversation, sent]);
+    if (!shell) throw new CheckError(`IdoSell ${kind}: no chat was created.`);
+    const { id, organizationId, projectId } = await shell.json();
+    if (
+      !UUID.test(id) ||
+      organizationId !== site.headers["X-Organization-Id"] ||
+      projectId !== site.headers["X-Project-Id"]
+    ) {
+      throw new CheckError(
+        `IdoSell ${kind}: the chat is not scoped to the QA site.`,
+      );
+    }
+    const path = `/api/conversations/${id}/messages`;
+    if (visitorMessage?.url() !== `${API}${path}`) {
       throw new CheckError(
         `IdoSell ${kind}: the visitor message did not reach Convor.`,
       );
@@ -272,7 +282,7 @@ async function main(args) {
   if (args.length === 0 || (args.length === 1 && args[0] === "--help")) {
     console.log(
       "Authorized IdoSell demo only. Set IDOSELL_QA_STORE_URL and unlock Vaultwarden.\n" +
-        "Use --run for headless Chrome or --run-headed to open a visible window.",
+        "Use --run for headless Chromium or --run-headed to open a visible window.",
     );
     return;
   }
@@ -294,13 +304,13 @@ async function main(args) {
     try {
       const executablePath = process.env.IDOSELL_QA_CHROME;
       browser = await chromium.launch({
-        ...(executablePath ? { executablePath } : { channel: "chrome" }),
+        ...(executablePath ? { executablePath } : {}),
         headless: args[0] === "--run",
         env: browserEnv,
       });
     } catch {
       throw new CheckError(
-        "Could not start Chrome. Check the browser installation or IDOSELL_QA_CHROME.",
+        "Could not start Chromium. Install Playwright's browser or set IDOSELL_QA_CHROME.",
       );
     }
     for (const [kind, viewport] of [
@@ -324,11 +334,15 @@ async function main(args) {
   }
 }
 
-main(process.argv.slice(2)).catch((error) => {
-  const message =
-    error instanceof CheckError
-      ? error.message
-      : "The live check could not complete.";
-  console.error(`IdoSell live: ${message}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main(process.argv.slice(2)).catch((error) => {
+    const message =
+      error instanceof CheckError
+        ? error.message
+        : "The live check could not complete.";
+    console.error(`IdoSell live: ${message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { matchingLoader };

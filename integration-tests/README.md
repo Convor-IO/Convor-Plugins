@@ -98,10 +98,10 @@ authorized IdoSell demo. Enter that root as `IDOSELL_QA_STORE_URL`.
 pnpm test:live:idosell --run
 ```
 
-Chrome runs headless by default. To open a visible Chrome window, use
+Playwright's Chromium runs headless by default. To open a visible window, use
 `pnpm test:live:idosell --run-headed` in a separate, explicitly authorized
-invocation. If needed, set `IDOSELL_QA_CHROME` to the Chrome executable.
-If Chrome cannot launch from a deeply nested checkout, set
+invocation. If needed, set `IDOSELL_QA_CHROME` to a Chromium or Chrome executable.
+If the browser cannot launch from a deeply nested checkout, set
 `IDOSELL_QA_ARTIFACTS_DIR` to a short, Git-ignored directory in your workspace.
 The runner removes its own browser profile when it exits.
 

@@ -11,6 +11,7 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 const { buildIdosellAddonHtml } = require("../idosell/build-addon.cjs");
+const { matchingLoader } = require("./live/idosell.cjs");
 
 const KEY = `convor_wpk_${"0123456789abcdef".repeat(4)}`;
 const VERIFICATION = "Abcd-1234_xyz";
@@ -226,4 +227,21 @@ test("the live runner requires an explicit mode and rejects targets other than t
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /demo root/i);
   }
+});
+
+test("the live runner verifies the actual site loader independently of the HTML file format", () => {
+  const loader = { src: CDN, async: true, key: KEY };
+  assert.equal(matchingLoader([loader], KEY), true);
+  assert.equal(matchingLoader([{ ...loader, key: undefined }], KEY), false);
+  assert.equal(
+    matchingLoader([loader, { ...loader, key: "another-site" }], KEY),
+    false,
+  );
+  assert.equal(
+    matchingLoader(
+      [{ ...loader, src: "https://other.example.test/widget.js" }],
+      KEY,
+    ),
+    false,
+  );
 });
