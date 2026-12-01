@@ -80,9 +80,40 @@ These need infrastructure that's out of scope for local CI:
 - **Real Shopify / BigCommerce / Ecwid OAuth install flows.** The JS apps
   boot and their snippet builders are unit-tested, but the platform OAuth
   + signed-payload verification paths aren't exercised against real backends.
-- **`cdn.convor.io` doesn't exist yet.** Every plugin defaults to it; nothing
-  works end-to-end in production until that CDN stands up. Local tests use
-  the built widget on `localhost:5173` instead.
+- **Production widget CDN.** Local tests use the built widget on
+  `localhost:5173`; they do not check the production CDN.
+
+## IdoSell demo smoke test (manual opt-in)
+
+Run this only with separate authorization for the dedicated IdoSell demo and
+Convor QA site. It is not part of `pnpm test`, `pnpm gate`, hooks, schedules,
+or CI. The offline upload suite is `node --test integration-tests/idosell.test.js`.
+
+The runner reads the `Convor — IdoSell Demo QA — production` Vaultwarden
+login using `bw`. The Convor QA site must have one allowlist entry, set to the
+exact demo hostname. The only supported target is the HTTPS root of the
+authorized IdoSell demo. Enter that root as `IDOSELL_QA_STORE_URL`.
+
+```bash
+pnpm test:live:idosell --run
+```
+
+Chrome runs headless by default. To open a visible Chrome window, use
+`pnpm test:live:idosell --run-headed` in a separate, explicitly authorized
+invocation. If needed, set `IDOSELL_QA_CHROME` to the Chrome executable.
+
+The runner checks the installed loader and site key, then sends one synthetic
+visitor message and operator reply per desktop and emulated mobile viewport.
+It does not upload, publish, or change any store settings, and does not retry
+sends. It cannot verify an upload or prove that other storefronts are excluded.
+To test an upload, separately authorize and perform it in IdoSell using the
+[guarded HTML file](../idosell/README.md#limit-the-add-on-to-one-storefront)
+where required. Do not replace an already-working guarded add-on with the
+unguarded download just to run this check.
+
+The previously recorded manual check applies only to the exact demo root.
+It is not evidence for product pages, additional languages or hostnames,
+other IdoSell stores, or IdoSell Apps.
 
 ## Layer 3: real CMS install fixtures (`fixtures/`)
 

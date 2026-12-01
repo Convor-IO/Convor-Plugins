@@ -34,6 +34,8 @@ const tests = [
   "browser-extension",
   "builders",
   "sky-shop-consent",
+  // Hosted storefronts (offline)
+  "idosell",
 ];
 
 let failed = 0;

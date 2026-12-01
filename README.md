@@ -28,7 +28,7 @@ the public key for your selected Convor website, and you're live.
 | [`drupal/`](./drupal) | Drupal 11 | drupal.org project (`hook_page_attachments` module) |
 | [`joomla/`](./joomla) | Joomla 5 | JED (system plugin → `onBeforeCompileHead`) |
 
-### Tier C — Website builders (snippet-paste guides)
+### Tier C — Hosted storefronts and website builders (manual installation)
 
 | Package | Platform | Distribution |
 |---|---|---|
@@ -37,6 +37,7 @@ the public key for your selected Convor website, and you're live.
 | [`builders/squarespace/`](./builders/squarespace) | Squarespace | Code Injection guide |
 | [`builders/duda/`](./builders/duda) | Duda | Custom Code guide |
 | [`builders/sky-shop/`](./builders/sky-shop) | Sky-Shop | Global custom JavaScript/HTML guide (not a native marketplace app) |
+| [`idosell/`](./idosell) | IdoSell | Upload a personalized HTML/JS add-on; not an IdoSell Apps package |
 
 ### Tier D — Developer SDKs & adjacent surfaces
 

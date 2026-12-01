@@ -11,6 +11,10 @@ build/
 # WordPress plugin build artifacts
 wordpress/convor.zip
 
+# IdoSell files personalized with a site's public widget key
+**/convor-idosell-addon.html
+/.artifacts/
+
 # Shopify
 shopify/.env
 shopify/dist/**
