@@ -98,6 +98,11 @@ authorized IdoSell demo. Enter that root as `IDOSELL_QA_STORE_URL`.
 pnpm test:live:idosell --run
 ```
 
+Use `pnpm test:live:idosell --inspect` to check a storefront without sending
+messages. The report distinguishes multiple loader tags (including versioned
+URLs), a different site key, and a missing loader from a visible launcher.
+It does not check the CMS or establish where a loader came from.
+
 Playwright's Chromium runs headless by default. To open a visible window, use
 `pnpm test:live:idosell --run-headed` in a separate, explicitly authorized
 invocation. If needed, set `IDOSELL_QA_CHROME` to a Chromium or Chrome executable.

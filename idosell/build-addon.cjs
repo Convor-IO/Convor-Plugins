@@ -51,7 +51,7 @@ function buildIdosellAddonHtml(widgetKey, { hostname, verification } = {}) {
 (() => {
   if (location.hostname !== "${allowedHost}") return;
   const src = "${WIDGET_CDN}";
-  if (window.Convor || Array.from(document.scripts).some((script) => script.src === src)) return;
+  if (window.Convor || Array.from(document.scripts).some((script) => script.src.split(/[?#]/, 1)[0] === src)) return;
   const script = document.createElement("script");
   script.src = src;
   script.dataset.key = "${widgetKey}";

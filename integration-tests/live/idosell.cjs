@@ -113,9 +113,14 @@ async function qaSite(hostname) {
   };
 }
 
-function matchingLoader(scripts, key) {
-  const loaders = scripts.filter(({ src }) => src === WIDGET_LOADER);
-  return loaders.length === 1 && loaders[0].async && loaders[0].key === key;
+function classifyLoaders(scripts, key) {
+  const loaders = scripts.filter(
+    ({ src }) => src.split(/[?#]/, 1)[0] === WIDGET_LOADER,
+  );
+  if (loaders.length === 0) return "not-observed";
+  if (loaders.length !== 1) return "multiple";
+  if (loaders[0].key !== key) return "different-site";
+  return loaders[0].async ? "matching" : "not-async";
 }
 
 function waitForPost(page, path) {
@@ -130,7 +135,15 @@ function waitForPost(page, path) {
     .catch(() => null);
 }
 
-async function runChat(browser, store, site, viewport, kind, expect) {
+async function checkStore(
+  browser,
+  store,
+  site,
+  viewport,
+  kind,
+  expect,
+  inspect,
+) {
   const context = await browser.newContext({ ...viewport, locale: "pl-PL" });
   let step = "open the storefront root";
   try {
@@ -167,11 +180,13 @@ async function runChat(browser, store, site, viewport, kind, expect) {
     const launcher = page.getByRole("button", {
       name: /^(Otwórz czat|Open chat)$/i,
     });
-    await expect(launcher).toHaveCount(1, { timeout: 15_000 });
+    await expect(launcher)
+      .toHaveCount(1, { timeout: 15_000 })
+      .catch(() => {});
     const scripts = await page.evaluate(
       (src) =>
         [...document.scripts]
-          .filter((script) => script.src === src)
+          .filter((script) => script.src.split(/[?#]/, 1)[0] === src)
           .map((script) => ({
             src: script.src,
             async: script.async,
@@ -179,12 +194,22 @@ async function runChat(browser, store, site, viewport, kind, expect) {
           })),
       WIDGET_LOADER,
     );
-    const matches = matchingLoader(scripts, site.widgetPublicKey);
-    if (!matches || page.url() !== store.href) {
-      throw new CheckError(
-        `IdoSell ${kind}: expected one async Convor loader with the QA site key on the demo root.`,
+    const loader = classifyLoaders(scripts, site.widgetPublicKey);
+    if (page.url() !== store.href) {
+      throw new CheckError(`IdoSell ${kind}: the browser left the demo root.`);
+    }
+    const count = await launcher.count();
+    if (inspect) {
+      console.log(
+        `IdoSell ${kind}: loader=${loader}; launchers=${count}; CMS not checked.`,
       );
     }
+    if (loader !== "matching" || count !== 1) {
+      throw new CheckError(
+        `IdoSell ${kind}: loader=${loader}; launchers=${count}. Expected one async loader and one chat launcher for the QA site.`,
+      );
+    }
+    if (inspect) return;
 
     step = "open a chat scoped to the QA site";
     const conversation = waitForPost(
@@ -282,12 +307,16 @@ async function main(args) {
   if (args.length === 0 || (args.length === 1 && args[0] === "--help")) {
     console.log(
       "Authorized IdoSell demo only. Set IDOSELL_QA_STORE_URL and unlock Vaultwarden.\n" +
-        "Use --run for headless Chromium or --run-headed to open a visible window.",
+        "Use --inspect to check the storefront without sending messages.\n" +
+        "Use --run for headless two-way chat or --run-headed to open a visible window.",
     );
     return;
   }
-  if (args.length !== 1 || !["--run", "--run-headed"].includes(args[0])) {
-    throw new CheckError("Choose exactly one mode: --run or --run-headed.");
+  if (
+    args.length !== 1 ||
+    !["--inspect", "--run", "--run-headed"].includes(args[0])
+  ) {
+    throw new CheckError("Choose one mode: --inspect, --run or --run-headed.");
   }
   const store = getStore();
   // Playwright's debug mode can force a visible window.
@@ -305,7 +334,7 @@ async function main(args) {
       const executablePath = process.env.IDOSELL_QA_CHROME;
       browser = await chromium.launch({
         ...(executablePath ? { executablePath } : {}),
-        headless: args[0] === "--run",
+        headless: args[0] !== "--run-headed",
         env: browserEnv,
       });
     } catch {
@@ -318,7 +347,15 @@ async function main(args) {
       ["mobile", devices["Pixel 7"]],
     ]) {
       try {
-        await runChat(browser, store, site, viewport, kind, expect);
+        await checkStore(
+          browser,
+          store,
+          site,
+          viewport,
+          kind,
+          expect,
+          args[0] === "--inspect",
+        );
       } catch (error) {
         if (!(error instanceof CheckError)) throw error;
         console.error(error.message);
@@ -345,4 +382,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { matchingLoader };
+module.exports = { classifyLoaders };

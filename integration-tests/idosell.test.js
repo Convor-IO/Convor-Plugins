@@ -11,7 +11,7 @@ const { join } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 const { buildIdosellAddonHtml } = require("../idosell/build-addon.cjs");
-const { matchingLoader } = require("./live/idosell.cjs");
+const { classifyLoaders } = require("./live/idosell.cjs");
 
 const KEY = `convor_wpk_${"0123456789abcdef".repeat(4)}`;
 const VERIFICATION = "Abcd-1234_xyz";
@@ -40,7 +40,7 @@ function workDir(t) {
   return directory;
 }
 
-function runGuardedFile(html, url) {
+function runGuardedFile(html, url, scripts = []) {
   const script = /<script>\s*([\s\S]+?)\s*<\/script>\s*$/.exec(html);
   assert.ok(script, "Expected one executable inline script in the HTML file");
   assert.doesNotMatch(script[1], /<\/?script\b/i);
@@ -51,7 +51,7 @@ function runGuardedFile(html, url) {
       location: new URL(url),
       window: {},
       document: {
-        scripts: [],
+        scripts,
         createElement(tag) {
           assert.equal(tag, "script");
           return { dataset: {} };
@@ -126,6 +126,10 @@ test("the guarded upload requests the canonical async loader only on the exact h
   ]) {
     assert.deepEqual(runGuardedFile(html, `https://${hostname}/`), []);
   }
+  assert.deepEqual(
+    runGuardedFile(html, `https://${HOST}/`, [{ src: `${CDN}?v=2#existing` }]),
+    [],
+  );
 });
 
 test("invalid inputs cannot produce HTML or inject extra markup", () => {
@@ -231,17 +235,24 @@ test("the live runner requires an explicit mode and rejects targets other than t
 
 test("the live runner verifies the actual site loader independently of the HTML file format", () => {
   const loader = { src: CDN, async: true, key: KEY };
-  assert.equal(matchingLoader([loader], KEY), true);
-  assert.equal(matchingLoader([{ ...loader, key: undefined }], KEY), false);
+  assert.equal(classifyLoaders([loader], KEY), "matching");
   assert.equal(
-    matchingLoader([loader, { ...loader, key: "another-site" }], KEY),
-    false,
+    classifyLoaders([{ ...loader, key: undefined }], KEY),
+    "different-site",
   );
   assert.equal(
-    matchingLoader(
+    classifyLoaders([{ ...loader, async: false }], KEY),
+    "not-async",
+  );
+  assert.equal(
+    classifyLoaders([loader, { ...loader, src: `${CDN}?v=2#existing` }], KEY),
+    "multiple",
+  );
+  assert.equal(
+    classifyLoaders(
       [{ ...loader, src: "https://other.example.test/widget.js" }],
       KEY,
     ),
-    false,
+    "not-observed",
   );
 });
