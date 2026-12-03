@@ -7,7 +7,7 @@
 # Module source (../../drupal) is bind-mounted into modules/custom/convor_widget.
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_DB: drupal
       POSTGRES_USER: drupal
