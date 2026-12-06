@@ -7,6 +7,15 @@ import { useConvor } from "../useConvor.js";
 
 const WIDGET_SRC = `${DEFAULT_API_BASE}/widget.js`;
 
+function Consumer() {
+  const convor = useConvor();
+  return (
+    <button type="button" onClick={() => convor?.openChat()}>
+      {convor ? "ready" : "idle"}
+    </button>
+  );
+}
+
 function resetDom(): void {
   document.head.innerHTML = "";
   document.body.innerHTML = "";
@@ -132,15 +141,6 @@ describe("ConvorWidget — idempotency & slug change", () => {
   });
 
   it("exposes the SDK handle to useConvor after mount", async () => {
-    function Consumer() {
-      const convor = useConvor();
-      return (
-        <button type="button" onClick={() => convor?.openChat()}>
-          {convor ? "ready" : "idle"}
-        </button>
-      );
-    }
-
     render(
       <ConvorWidget slug="acme">
         <Consumer />
