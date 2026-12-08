@@ -1,3 +1,5 @@
+import type { ConvorAttributes } from "./visitor-attributes.js";
+
 /**
  * Widget position override. Server-side config still wins for unset fields.
  */
@@ -39,7 +41,7 @@ export interface ConvorVisitorSDK {
   init(options: Record<string, unknown>): void;
   identify(attrs: Record<string, unknown>): void;
   track(event: string, props?: Record<string, unknown>): void;
-  setAttributes(attrs: Record<string, unknown>): void;
+  setAttributes(attrs: ConvorAttributes): Promise<void>;
   openChat(): void;
   closeChat(): void;
   on(event: string, cb: (...args: unknown[]) => void): void;
@@ -60,7 +62,7 @@ export interface ConvorSDK {
   /** Forward to `window.Convor.track`. */
   track(event: string, props?: Record<string, unknown>): void;
   /** Forward to `window.Convor.setAttributes`. */
-  setAttributes(attrs: Record<string, unknown>): void;
+  setAttributes(attrs: ConvorAttributes): Promise<void>;
   /** Forward to `window.Convor.openChat`. */
   openChat(): void;
   /** Forward to `window.Convor.closeChat`. */

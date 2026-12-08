@@ -65,7 +65,7 @@ export interface ConvorSDK {
   destroy(): void;
   identify(attrs: Record<string, unknown>): void;
   track(event: string, props?: Record<string, unknown>): void;
-  setAttributes(attrs: Record<string, unknown>): void;
+  setAttributes(attrs: ConvorAttributes): Promise<void>;
   openChat(): void;
   closeChat(): void;
   on(event: string, cb: (...args: unknown[]) => void): void;
@@ -75,6 +75,21 @@ export interface ConvorSDK {
 
 `destroy()` removes the injected script tag and calls `window.Convor.destroy()`
 if present. Safe to call multiple times.
+
+Use `setAttributes()` to show application data in the operator's **Integration data**
+section. You can pass scalar values or specify a type and label:
+
+```ts
+const convor = await initConvor({ slug: "my-shop" });
+await convor.setAttributes({
+  paid: { type: "boolean", label: "Paid", value: true },
+  total: { type: "monetary", label: "Total", value: 129.90, currency: "PLN" },
+  bookedAt: { type: "datetime", label: "Booked at", value: "2026-07-14T09:00:00-04:00" },
+});
+```
+
+See the [visitor attribute reference](https://convor.io/en/docs/developer/visitor-attributes)
+for all supported types and timezone rules.
 
 ## License
 

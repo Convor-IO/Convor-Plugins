@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_API_BASE, initConvor } from "../index.js";
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  type ConvorAttributes,
+  DEFAULT_API_BASE,
+  initConvor,
+} from "../index.js";
 import { buildDataAttrs, buildScriptUrl } from "../loader.js";
 import { __resetSingleton } from "../sdk.js";
 
@@ -18,7 +22,7 @@ function simulateReady(): void {
     init: () => {},
     identify: () => {},
     track: () => {},
-    setAttributes: () => {},
+    setAttributes: async () => {},
     openChat: () => {},
     closeChat: () => {},
     on: () => {},
@@ -61,6 +65,26 @@ describe("buildDataAttrs", () => {
 
 describe("initConvor — injection", () => {
   beforeEach(resetDom);
+
+  it("forwards typed attributes and lets callers observe rejected updates", async () => {
+    const paid = { type: "monetary", value: 29.99, currency: "PLN" } as const;
+    expectTypeOf({ paid }).toExtend<ConvorAttributes>();
+    expectTypeOf<{
+      paid: { type: "monetary"; value: number };
+    }>().not.toExtend<ConvorAttributes>();
+    expectTypeOf<{
+      vip: { type: "boolean"; value: string };
+    }>().not.toExtend<ConvorAttributes>();
+    const ready = initConvor({ slug: "acme" });
+    simulateReady();
+    const sdk = await ready;
+    const setAttributes = vi.fn().mockRejectedValue(new Error("Update failed"));
+    if (!window.Convor) throw new Error("Missing test widget");
+    window.Convor.setAttributes = setAttributes;
+
+    await expect(sdk.setAttributes({ paid })).rejects.toThrow("Update failed");
+    expect(setAttributes).toHaveBeenCalledWith({ paid });
+  });
 
   it("injects a script tag into document.head with the right attrs", async () => {
     const ready = initConvor({ slug: "acme" });

@@ -25,7 +25,9 @@ export function createSdk(): ConvorSDK {
   return {
     identify: (attrs) => callVisitor("identify", attrs),
     track: (event, props) => callVisitor("track", event, props),
-    setAttributes: (attrs) => callVisitor("setAttributes", attrs),
+    setAttributes: async (attrs) => {
+      await callVisitor("setAttributes", attrs);
+    },
     openChat: () => callVisitor("openChat"),
     closeChat: () => callVisitor("closeChat"),
     on: (event, cb) => callVisitor("on", event, cb),

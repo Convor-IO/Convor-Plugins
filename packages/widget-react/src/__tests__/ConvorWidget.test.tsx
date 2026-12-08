@@ -29,7 +29,7 @@ function simulateReady(): void {
     init: () => {},
     identify: () => {},
     track: () => {},
-    setAttributes: () => {},
+    setAttributes: async () => {},
     openChat: () => {},
     closeChat: () => {},
     on: () => {},

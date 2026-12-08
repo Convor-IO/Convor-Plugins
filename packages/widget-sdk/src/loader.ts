@@ -114,7 +114,7 @@ export function delay(ms: number): Promise<void> {
  * The implementation is untyped by design (it's a thin forwarder); the typed
  * surface lives on the {@link ConvorSDK} methods that wrap it.
  */
-export function callVisitor(method: string, ...args: unknown[]): void {
+export function callVisitor(method: string, ...args: unknown[]): unknown {
   const sdk = typeof window !== "undefined" ? window.Convor : undefined;
   if (!sdk) {
     warn(`window.Convor not ready yet — ignoring "${method}()" call`);
@@ -124,12 +124,12 @@ export function callVisitor(method: string, ...args: unknown[]): void {
   // typed surface lives on the ConvorSDK methods that wrap this forwarder.
   const methods = sdk as unknown as Record<
     string,
-    ((...a: unknown[]) => void) | undefined
+    ((...a: unknown[]) => unknown) | undefined
   >;
   const fn = methods[method];
   if (typeof fn !== "function") {
     warn(`window.Convor has no "${method}" method — ignoring call`);
     return;
   }
-  fn(...args);
+  return fn(...args);
 }

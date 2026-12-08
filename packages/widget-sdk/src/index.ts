@@ -23,6 +23,13 @@ export type {
   ConvorTheme,
   ConvorVisitorSDK,
 } from "./types.js";
+export type {
+  ConvorAttributeScalar,
+  ConvorAttributes,
+  ConvorAttributeValue,
+  ConvorLabeledAttribute,
+  ConvorTypedAttribute,
+} from "./visitor-attributes.js";
 
 /**
  * Embed the Convor live-chat widget and resolve a typed SDK handle.

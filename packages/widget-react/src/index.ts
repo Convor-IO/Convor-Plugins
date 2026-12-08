@@ -1,7 +1,12 @@
 export type {
+  ConvorAttributeScalar,
+  ConvorAttributes,
+  ConvorAttributeValue,
+  ConvorLabeledAttribute,
   ConvorPosition,
   ConvorSDK,
   ConvorTheme,
+  ConvorTypedAttribute,
   ConvorVisitorSDK,
 } from "@convor/widget-sdk";
 export type { ConvorWidgetProps } from "./ConvorWidget.js";
