@@ -73,7 +73,7 @@ describe("initConvor — injection", () => {
       paid: { type: "monetary"; value: number };
     }>().not.toExtend<ConvorAttributes>();
     expectTypeOf<{
-      vip: { type: "boolean"; value: string };
+      vip: { type: "boolean"; label: string; value: string };
     }>().not.toExtend<ConvorAttributes>();
     const ready = initConvor({ slug: "acme" });
     simulateReady();

@@ -2,6 +2,7 @@
 export type ConvorAttributeScalar = string | number | boolean;
 
 export interface ConvorLabeledAttribute {
+  type?: never;
   label: string;
   value: ConvorAttributeScalar;
 }
