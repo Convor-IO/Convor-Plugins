@@ -18,7 +18,7 @@ services:
     volumes:
       - db:/var/lib/mysql
   prestashop:
-    image: prestashop/prestashop:9.2.1@sha256:ad8ce05927bb28f5fb4da08a278dea43e10a1fed032e666baa27214303cfc8c9
+    image: prestashop/prestashop:9-8.5@sha256:23fc0b5271eda52606b07d4de7f67b49dfc277696acbbb7c8585ce7934bbd185
     depends_on:
       db:
         condition: service_healthy
