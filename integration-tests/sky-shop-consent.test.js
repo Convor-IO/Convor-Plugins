@@ -25,6 +25,7 @@ async function openShop(t, html = snippet) {
   });
 
   const calls = [];
+  const pageTrackingOptions = [];
   const instances = new Set();
   const loaders = () =>
     Array.from(window.document.scripts).filter(
@@ -43,6 +44,7 @@ async function openShop(t, html = snippet) {
     window.Convor = {
       getInstances: () => [...instances],
       async createWidget(options) {
+        pageTrackingOptions.push(options.pageTracking);
         calls.push(["init", options.key, options.widgetUrl]);
         return addInstance("native");
       },
@@ -51,6 +53,7 @@ async function openShop(t, html = snippet) {
 
   return {
     calls,
+    pageTrackingOptions,
     loaders,
     choose(categories, encode = false) {
       const value = JSON.stringify({ categories });
@@ -120,3 +123,33 @@ test("Sky-Shop consent does not replace or destroy an independently installed wi
     ["destroy", "native"],
   ]);
 });
+
+for (const [label, attribute, expected] of [
+  ["off", 'data-page-tracking="false"', false],
+  ["on", 'data-page-tracking="true"', true],
+  ["default", "", undefined],
+]) {
+  test(`Page tracking ${label} keeps Sky-Shop chat consent independent`, async (t) => {
+    const html = snippet.replace(
+      'type="text/plain"',
+      `type="text/plain" ${attribute}`,
+    );
+    const shop = await openShop(t, html);
+    const started = ["init", key, "https://cdn.convor.io/widget-iframe.html"];
+    const stopped = ["destroy", "native"];
+
+    shop.choose(["required"]);
+    assert.equal(shop.loaders().length, 0);
+    shop.choose(["required", "analytics"]);
+    shop.finishLoading();
+    assert.deepEqual(shop.calls, [started]);
+    assert.deepEqual(shop.pageTrackingOptions, [expected]);
+
+    shop.choose(["required"]);
+    assert.deepEqual(shop.calls, [started, stopped]);
+    shop.choose(["required", "analytics"]);
+    assert.deepEqual(shop.calls, [started, stopped, started]);
+    assert.deepEqual(shop.pageTrackingOptions, [expected, expected]);
+    assert.equal(shop.loaders().length, 1);
+  });
+}

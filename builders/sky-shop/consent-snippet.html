@@ -46,6 +46,10 @@
         if (!widget.createWidget || widget.getInstances?.().length !== 0) return;
         const installation = widget.createWidget({
           key,
+          // This configuration tag is inert, so the SDK cannot read its options automatically.
+          ...(config.hasAttribute("data-page-tracking") && {
+            pageTracking: config.dataset.pageTracking === "true",
+          }),
           widgetUrl: new URL("widget-iframe.html", config.src).href,
         });
         // The instance is registered before initialization finishes, so a
