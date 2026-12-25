@@ -4,11 +4,7 @@ import type { ConvorAttributes } from "./visitor-attributes.js";
  * Widget position override. Server-side config still wins for unset fields.
  */
 export type ConvorPosition =
-  | "bottom-right"
-  | "bottom-left"
-  | "top-right"
-  | "top-left"
-  | "center";
+  "bottom-right" | "bottom-left" | "top-right" | "top-left" | "center";
 
 /**
  * Widget color theme override. Server-side config still wins for unset fields.

@@ -15,9 +15,6 @@ export type ConvorTypedAttribute = { label?: string } & (
 );
 
 export type ConvorAttributeValue =
-  | ConvorAttributeScalar
-  | ConvorLabeledAttribute
-  | ConvorTypedAttribute
-  | null;
+  ConvorAttributeScalar | ConvorLabeledAttribute | ConvorTypedAttribute | null;
 
 export type ConvorAttributes = Record<string, ConvorAttributeValue>;

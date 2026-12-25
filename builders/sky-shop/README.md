@@ -54,7 +54,10 @@ a placeholder from this README, the widget cannot initialize.
 2. Open [the consent snippet](./consent-snippet.html). Replace
    `YOUR_WIDGET_KEY` with your site's public `convor_wpk_` key. If the code
    copied from Convor contains `data-convor-verification`, keep it on the
-   same tag as `data-key`.
+   same tag as `data-key`. To keep chat available without recording page views
+   after the visitor grants this category, add `data-page-tracking="false"` to
+   that same tag. Leave it out to keep the usual widget setting. This option
+   does not change when the chat loads or how consent withdrawal works.
 3. Set `data-convor-sky-shop-category` to the popup category you use for Convor.
    `analytics` corresponds to **Statystyczne** and `marketing` to
    **Marketingowe**.
